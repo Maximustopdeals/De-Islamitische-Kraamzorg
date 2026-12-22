@@ -21,18 +21,13 @@ const gevondenOpties = [
   "Anders",
 ];
 
-/**
- * Aanmeldformulier, post naar Formspree.
- * Bij een fout krijgt de klant een duidelijke foutmelding met WhatsApp-knop.
- */
 export default function ContactForm() {
   const [status, setStatus] = useState<"idle" | "sending" | "ok" | "error">(
     "idle"
   );
-  const [submittedEmail, setSubmittedEmail] = useState<string>("");
+  const [submittedEmail, setSubmittedEmail] = useState("");
   const statusRef = useRef<HTMLDivElement>(null);
 
-  // Focus op de statusmelding bij succes of fout (toegankelijkheid)
   useEffect(() => {
     if (status === "ok" || status === "error") {
       statusRef.current?.focus();
@@ -41,64 +36,66 @@ export default function ContactForm() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
     const form = e.currentTarget;
     const data = new FormData(form);
 
-    // Honeypot: stilletjes negeren als deze is ingevuld
-    if (data.get("website")) return;
+    const email = String(data.get("email") ?? "").trim();
+    const talen = data.getAll("talen").map(String);
 
-    setSubmittedEmail(String(data.get("email") ?? ""));
+    if (talen.length === 0) {
+      setStatus("error");
+      return;
+    }
+
+    setSubmittedEmail(email);
     setStatus("sending");
 
+    const payload = {
+      voornaam_meisjesnaam: String(
+        data.get("voornaam_meisjesnaam") ?? ""
+      ),
+      naam_partner: String(data.get("naam_partner") ?? ""),
+      straat_huisnummer: String(data.get("straat_huisnummer") ?? ""),
+      postcode: String(data.get("postcode") ?? ""),
+      woonplaats: String(data.get("woonplaats") ?? ""),
+      email,
+      mobiel: String(data.get("mobiel") ?? ""),
+      uitgerekende_datum: String(data.get("uitgerekende_datum") ?? ""),
+      hoeveelste_kind: String(data.get("hoeveelste_kind") ?? ""),
+      bevalling: String(data.get("bevalling") ?? ""),
+      talen,
+      verloskundigepraktijk: String(
+        data.get("verloskundigepraktijk") ?? ""
+      ),
+      zorgverzekeraar: String(data.get("zorgverzekeraar") ?? ""),
+      aanvullende_informatie: String(
+        data.get("aanvullende_informatie") ?? ""
+      ),
+      gevonden_via: String(data.get("gevonden_via") ?? ""),
+      website: String(data.get("website") ?? ""),
+    };
+
     try {
-      const res = await fetch(site.formspreeEndpoint, {
+      const response = await fetch("/api/contact", {
         method: "POST",
-        headers: { Accept: "application/json" },
-        body: data,
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(payload),
       });
 
-      if (res.ok) {
-        setStatus("ok");
-        form.reset();
-      } else {
+      if (!response.ok) {
         setStatus("error");
+        return;
       }
+
+      setStatus("ok");
+      form.reset();
     } catch {
       setStatus("error");
     }
-  }
-
-  // Bouw een WhatsApp-bericht met alle ingevulde gegevens (voor de foutfallback)
-  function buildWhatsAppUrl(form: HTMLFormElement): string {
-    const data = new FormData(form);
-    const talen = data.getAll("talen").join(", ");
-    const regels = [
-      `Salaam, mijn naam is ${data.get("voornaam_meisjesnaam")}.`,
-      `Naam partner: ${data.get("naam_partner")}`,
-      `Straat en huisnummer: ${data.get("straat_huisnummer")}`,
-      `Postcode: ${data.get("postcode")}`,
-      `Woonplaats: ${data.get("woonplaats")}`,
-      `E-mail: ${data.get("email")}`,
-      `Mobiel: ${data.get("mobiel")}`,
-      `Uitgerekende datum: ${data.get("uitgerekende_datum")}`,
-      data.get("hoeveelste_kind")
-        ? `Hoeveelste kind: ${data.get("hoeveelste_kind")}`
-        : "",
-      `Bevalling: ${data.get("bevalling")}`,
-      talen ? `Talen: ${talen}` : "",
-      data.get("verloskundigepraktijk")
-        ? `Verloskundigepraktijk: ${data.get("verloskundigepraktijk")}`
-        : "",
-      data.get("zorgverzekeraar")
-        ? `Zorgverzekeraar: ${data.get("zorgverzekeraar")}`
-        : "",
-      data.get("aanvullende_informatie")
-        ? `Aanvullende informatie: ${data.get("aanvullende_informatie")}`
-        : "",
-      `Gevonden via: ${data.get("gevonden_via")}`,
-    ].filter(Boolean);
-
-    return `${site.whatsapp}?text=${encodeURIComponent(regels.join("\n"))}`;
   }
 
   return (
@@ -117,6 +114,7 @@ export default function ContactForm() {
             placeholder="Vul hier uw voornaam en meisjesnaam in"
           />
         </div>
+
         <div className="field">
           <label htmlFor="naam_partner">Naam partner *</label>
           <input
@@ -129,10 +127,11 @@ export default function ContactForm() {
         </div>
       </div>
 
-      {/* NIEUW: Adres opgesplitst in 3 aparte velden */}
       <div className="form__row">
         <div className="field">
-          <label htmlFor="straat_huisnummer">Straatnaam en huisnummer *</label>
+          <label htmlFor="straat_huisnummer">
+            Straatnaam en huisnummer *
+          </label>
           <input
             id="straat_huisnummer"
             name="straat_huisnummer"
@@ -142,6 +141,7 @@ export default function ContactForm() {
             placeholder="Bijv. Kerkstraat 1"
           />
         </div>
+
         <div className="field">
           <label htmlFor="postcode">Postcode *</label>
           <input
@@ -179,6 +179,7 @@ export default function ContactForm() {
             placeholder="Vul hier uw e-mailadres in"
           />
         </div>
+
         <div className="field">
           <label htmlFor="mobiel">Mobiel *</label>
           <input
@@ -202,8 +203,11 @@ export default function ContactForm() {
             required
           />
         </div>
+
         <div className="field">
-          <label htmlFor="hoeveelste_kind">Hoeveelste kind in uw gezin</label>
+          <label htmlFor="hoeveelste_kind">
+            Hoeveelste kind in uw gezin
+          </label>
           <input
             id="hoeveelste_kind"
             name="hoeveelste_kind"
@@ -219,9 +223,9 @@ export default function ContactForm() {
           <option value="" disabled>
             Selecteer een keuze
           </option>
-          {bevallingOpties.map((o) => (
-            <option key={o} value={o}>
-              {o}
+          {bevallingOpties.map((optie) => (
+            <option key={optie} value={optie}>
+              {optie}
             </option>
           ))}
         </select>
@@ -230,13 +234,13 @@ export default function ContactForm() {
       <fieldset className="field field--checkboxes">
         <legend>Welke talen spreekt u? *</legend>
         <div className="checkbox-group">
-          {talenOpties.map((taal, i) => (
+          {talenOpties.map((taal, index) => (
             <label key={taal} className="checkbox">
               <input
                 type="checkbox"
                 name="talen"
                 value={taal}
-                defaultChecked={i === 0}
+                defaultChecked={index === 0}
               />
               <span>{taal}</span>
             </label>
@@ -256,37 +260,45 @@ export default function ContactForm() {
             type="text"
           />
         </div>
+
         <div className="field">
           <label htmlFor="zorgverzekeraar">Zorgverzekeraar</label>
-          <input id="zorgverzekeraar" name="zorgverzekeraar" type="text" />
+          <input
+            id="zorgverzekeraar"
+            name="zorgverzekeraar"
+            type="text"
+          />
         </div>
       </div>
 
       <div className="field">
-        <label htmlFor="aanvullende_informatie">Aanvullende informatie</label>
-        <textarea id="aanvullende_informatie" name="aanvullende_informatie" />
+        <label htmlFor="aanvullende_informatie">
+          Aanvullende informatie
+        </label>
+        <textarea
+          id="aanvullende_informatie"
+          name="aanvullende_informatie"
+        />
       </div>
 
       <div className="field">
-        <label htmlFor="gevonden_via">Hoe heb je mij gevonden? *</label>
-        <select id="gevonden_via" name="gevonden_via" required defaultValue="">
+        <label htmlFor="gevonden_via">Hoe heeft u mij gevonden? *</label>
+        <select
+          id="gevonden_via"
+          name="gevonden_via"
+          required
+          defaultValue=""
+        >
           <option value="" disabled>
             Selecteer een keuze
           </option>
-          {gevondenOpties.map((o) => (
-            <option key={o} value={o}>
-              {o}
+          {gevondenOpties.map((optie) => (
+            <option key={optie} value={optie}>
+              {optie}
             </option>
           ))}
         </select>
       </div>
-
-      {/* Formspree meta-velden: mooiere e-mails */}
-      <input
-        type="hidden"
-        name="_subject"
-        value="Nieuwe aanmelding via deislamitischekraamzorg.nl"
-      />
 
       {/* Honeypot tegen spam */}
       <input
@@ -306,7 +318,6 @@ export default function ContactForm() {
         Uw gegevens worden altijd vertrouwelijk behandeld.
       </p>
 
-      {/* Statusmeldingen */}
       {status === "ok" && (
         <div
           ref={statusRef}
@@ -333,11 +344,10 @@ export default function ContactForm() {
         >
           <strong>Er ging iets mis bij het versturen.</strong>
           <br />
-          Probeer het opnieuw, of neem direct contact op via{" "}
+          Controleer uw gegevens en probeer het opnieuw. Lukt het niet? Neem
+          direct contact op via{" "}
           <a
-            href={buildWhatsAppUrl(
-              statusRef.current?.closest("form") as HTMLFormElement
-            )}
+            href={site.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: "inherit", textDecoration: "underline" }}

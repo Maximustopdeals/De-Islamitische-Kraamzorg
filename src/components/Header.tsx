@@ -11,24 +11,20 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
-  // Scroll detection (SSR-veilig)
+  // Scroll detection
   useEffect(() => {
-    if (typeof window === "undefined") return;
-
     const onScroll = () => setScrolled(window.scrollY > 8);
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  // Sluit mobile menu bij navigatie
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   // Body scroll lock bij open mobile menu
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+
     return () => {
       document.body.style.overflow = "";
     };
@@ -39,11 +35,19 @@ export default function Header() {
     if (!open) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
+
+  function closeMenu() {
+    setOpen(false);
+  }
 
   return (
     <>
@@ -69,13 +73,14 @@ export default function Header() {
                 <div className="nav__group" key={item.href}>
                   <span
                     className={`nav__label${
-                      item.children.some((c) => c.href === pathname)
+                      item.children.some((child) => child.href === pathname)
                         ? " active"
                         : ""
                     }`}
                   >
                     {item.label}
                   </span>
+
                   <div className="nav__dropdown">
                     <div className="nav__dropdown-inner">
                       {item.children.map((child) => (
@@ -105,10 +110,11 @@ export default function Header() {
 
           <button
             className="menu-toggle"
+            type="button"
             aria-label={open ? "Menu sluiten" : "Menu openen"}
             aria-expanded={open}
             aria-controls="mobile-nav"
-            onClick={() => setOpen(!open)}
+            onClick={() => setOpen((current) => !current)}
           >
             <span />
           </button>
@@ -120,26 +126,44 @@ export default function Header() {
         className={`mobile-nav${open ? " open" : ""}`}
         aria-label="Mobiel menu"
         aria-hidden={!open}
+        inert={!open}
       >
         {nav.map((item) =>
           item.children ? (
             <div key={item.href}>
               <span className="mobile-nav__label">{item.label}</span>
+
               <div className="mobile-nav__sub">
                 {item.children.map((child) => (
-                  <Link key={child.href} href={child.href}>
+                  <Link
+                    key={child.href}
+                    href={child.href}
+                    onClick={closeMenu}
+                    tabIndex={open ? 0 : -1}
+                  >
                     {child.label}
                   </Link>
                 ))}
               </div>
             </div>
           ) : (
-            <Link key={item.href} href={item.href}>
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={closeMenu}
+              tabIndex={open ? 0 : -1}
+            >
               {item.label}
             </Link>
           )
         )}
-        <Link href="/contact" className="btn">
+
+        <Link
+          href="/contact"
+          className="btn"
+          onClick={closeMenu}
+          tabIndex={open ? 0 : -1}
+        >
           Plan een kennismaking
         </Link>
       </nav>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import Image from "next/image";
 import Reveal from "@/components/Reveal";
 import Ornament from "@/components/Ornament";
@@ -82,6 +81,7 @@ export default function OverOns() {
                 sizes="(max-width: 900px) 100vw, 45vw"
               />
             </Reveal>
+
             <Reveal delay={0.15}>
               <span className="label">Wie ik ben</span>
               <h2 className="section__title">
@@ -123,7 +123,9 @@ export default function OverOns() {
           <div className="grid grid--3">
             <Reveal>
               <div className="card">
-                <span className="card__icon"><IconHeart /></span>
+                <span className="card__icon">
+                  <IconHeart />
+                </span>
                 <h3>Mijn missie</h3>
                 <p>
                   Mijn missie is om jou en je gezin een veilige, liefdevolle
@@ -133,9 +135,12 @@ export default function OverOns() {
                 </p>
               </div>
             </Reveal>
+
             <Reveal delay={0.1}>
               <div className="card">
-                <span className="card__icon"><IconMoon /></span>
+                <span className="card__icon">
+                  <IconMoon />
+                </span>
                 <h3>Waarom islamitische kraamzorg in Utrecht?</h3>
                 <p>
                   Islamitische kraamzorg biedt rust, herkenning en vertrouwen.
@@ -145,9 +150,12 @@ export default function OverOns() {
                 </p>
               </div>
             </Reveal>
+
             <Reveal delay={0.2}>
               <div className="card">
-                <span className="card__icon"><IconUsers /></span>
+                <span className="card__icon">
+                  <IconUsers />
+                </span>
                 <h3>Hoe ik werk</h3>
                 <p>
                   Ik werk samen met een aantal andere islamitische
@@ -163,7 +171,9 @@ export default function OverOns() {
           <div className="grid grid--3 grid--spaced">
             <Reveal>
               <div className="card card--sage">
-                <span className="card__icon"><IconShield /></span>
+                <span className="card__icon">
+                  <IconShield />
+                </span>
                 <h3>Geregistreerd &amp; gecertificeerd</h3>
                 <p>
                   Ik ben geregistreerd bij KCKZ en KIWA-gecertificeerd.
@@ -172,9 +182,12 @@ export default function OverOns() {
                 </p>
               </div>
             </Reveal>
+
             <Reveal delay={0.1}>
               <div className="card card--sage">
-                <span className="card__icon"><IconMoon /></span>
+                <span className="card__icon">
+                  <IconMoon />
+                </span>
                 <h3>Islamitische zorgvisie</h3>
                 <p>
                   Mijn zorg sluit aan op islamitische waarden zoals privacy,
@@ -183,13 +196,17 @@ export default function OverOns() {
                 </p>
               </div>
             </Reveal>
+
             <Reveal delay={0.2}>
               <div className="card card--sage">
-                <span className="card__icon"><IconUsers /></span>
+                <span className="card__icon">
+                  <IconUsers />
+                </span>
                 <h3>Gezinsgerichte aanpak</h3>
                 <p>
-                  Ik begeleid niet alleen de moeder, maar ondersteun het hele gezin
-                  met rust, aandacht en respect voor jullie leefwijze in Utrecht.
+                  Ik begeleid niet alleen de moeder, maar ondersteun het hele
+                  gezin met rust, aandacht en respect voor jullie leefwijze in
+                  Utrecht.
                 </p>
               </div>
             </Reveal>
@@ -214,11 +231,14 @@ export default function OverOns() {
               zorgt voor rust en overzicht in huis.
             </p>
           </div>
+
           <div className="grid grid--2">
             {werkwijze.map((w, i) => (
               <Reveal key={w.title} delay={(i % 2) * 0.1}>
                 <div className="step step--compact">
-                  <span className="step__num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="step__num">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <div>
                     <h3>{w.title}</h3>
                     <p>{w.text}</p>

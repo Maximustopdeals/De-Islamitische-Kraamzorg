@@ -53,7 +53,10 @@ export const metadata: Metadata = {
       "Islamitische kraamzorg in Utrecht, Zeist, Nieuwegein, Houten en Gorinchem. Liefdevolle kraamzorg afgestemd op uw geloof.",
     images: ["/images/trotse-moeder-baby.webp"],
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+  },
   verification: {
     google: "G4xXTFzHfHpDXup5YT4xUhJTtXx5-tKeZplUiVPF0Ts",
   },
@@ -103,9 +106,12 @@ export default function RootLayout({
   const ga4Id = process.env.NEXT_PUBLIC_GA4_ID;
 
   return (
-    <html lang="nl" className={`no-js ${playfair.variable} ${inter.variable}`}>
+    <html
+      lang="nl"
+      className={`no-js ${playfair.variable} ${inter.variable}`}
+    >
       <head>
-        {/* Verwijder no-js class zodra JS beschikbaar is */}
+        {/* Verwijder no-js class zodra JavaScript beschikbaar is */}
         <Script id="remove-no-js" strategy="beforeInteractive">
           {`document.documentElement.classList.remove('no-js')`}
         </Script>
@@ -121,8 +127,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           </Script>
         )}
 
-        {/* GA4 — alleen laden als aparte env var is gezet
-            (voorkomt dubbele pageviews als GA4 al in GTM zit) */}
+        {/* GA4 — alleen laden als aparte env var is gezet */}
         {ga4Id && (
           <>
             <Script
@@ -138,6 +143,7 @@ gtag('config', '${ga4Id}');`}
           </>
         )}
       </head>
+
       <body>
         {/* Google Tag Manager (noscript) — conditioneel */}
         {gtmId && (
@@ -155,7 +161,9 @@ gtag('config', '${ga4Id}');`}
         {/* Structured Data: LocalBusiness */}
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusiness) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(localBusiness),
+          }}
         />
 
         <Header />

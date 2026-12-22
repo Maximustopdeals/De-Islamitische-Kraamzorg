@@ -1,64 +1,115 @@
-# De Islamitische Kraamzorg — Next.js
+# De Islamitische Kraamzorg
 
-Migratie van de WordPress/Divi-website naar **Next.js 16 (App Router)**.
-Alle content is 1-op-1 overgenomen uit de Migratik-export, met een nieuw
-high-end ontwerp, verbeterde SEO en snelle statische export.
+Website van De Islamitische Kraamzorg, gebouwd met Next.js 16, React en TypeScript.
 
-## Stack
+## Technologie
 
-- Next.js 16 (App Router, static export via `output: "export"`)
-- React 19, TypeScript
-- Eigen designsysteem in `src/app/globals.css` (geen CSS-framework)
-- Fonts: Playfair Display + Inter via `next/font` (zelf-gehost, geen externe requests)
-- Afbeeldingen via `next/image` in `public/images/`
+- Next.js 16 met App Router
+- React 19
+- TypeScript
+- CSS met een eigen designsysteem
+- Playfair Display en Inter via `next/font`
+- `next/image` voor afbeeldingen
+- Resend voor transactionele e-mail
 
 ## Pagina's
 
 | Route | Inhoud |
 |---|---|
 | `/` | Home |
-| `/kraamzorg` | Diensten, werkwijze, kosten, FAQ (met FAQPage structured data) |
-| `/over-ons` | Over Nadia, missie, werkwijze |
-| `/reviews` | Reviews + Elfsight Google Reviews-widget |
-| `/contact` | Contactformulier, telefoon, e-mail, WhatsApp |
-| `/utrecht`, `/gorinchem`, `/zuid-holland`, `/noord-brabant` | Regiopagina's |
-| `/over-mij`, `/utrecht-2` | Redirects van oude WordPress-URL's |
-
-## SEO
-
-- Per pagina titels, descriptions, canonicals en Open Graph (uit de
-  Yoast/Rank Math-meta's van de oude site, verduidelijkt waar die
-  inconsistent waren)
-- `sitemap.xml` en `robots.txt` via de App Router
-- JSON-LD structured data: LocalBusiness (sitewide) en FAQPage (`/kraamzorg`)
-
-## Contactformulier
-
-Het formulier werkt zonder backend: het bericht wordt via WhatsApp
-(`wa.me/31634426489`) afgeleverd. Wil je in plaats daarvan e-mail gebruiken,
-zet dan een omgevingsvariabele `NEXT_PUBLIC_CONTACT_ENDPOINT` (bijv. een
-Formspree- of Resend-endpoint) — het formulier post daar dan naartoe met
-WhatsApp als fallback.
+| `/kraamzorg` | Diensten, werkwijze, kosten en veelgestelde vragen |
+| `/over-ons` | Over Nadia, missie en werkwijze |
+| `/reviews` | Reviews en Google Reviews-widget |
+| `/contact` | Contactformulier, telefoon, e-mail en WhatsApp |
+| `/utrecht` | Werkgebied Utrecht en omgeving |
+| `/gorinchem` | Werkgebied Gorinchem en omgeving |
+| `/utrecht-2` | Oude URL |
 
 ## Projectstructuur
 
-- `source/` — de volledige Next.js-broncode
-- projectroot — de statische export (dit is wat er live gaat)
+```text
+src/
+├── app/
+│   ├── api/
+│   │   └── contact/
+│   │       └── route.ts
+│   ├── contact/
+│   ├── gorinchem/
+│   ├── kraamzorg/
+│   ├── over-ons/
+│   ├── reviews/
+│   ├── utrecht/
+│   ├── utrecht-2/
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── page.tsx
+│   ├── robots.ts
+│   └── sitemap.ts
+├── components/
+└── lib/
+    └── site.ts
 
-## Commando's
-
-```bash
-cd source
-npm install
-npm run dev    # ontwikkelen
-npm run build  # statische export → out/ én dist/
+public/
+scripts/
 ```
 
-Kopieer na een build de inhoud van `source/out/` naar de projectroot om de
-site bij te werken.
+## Contactformulier en e-mail
 
-## Deploy
+Het contactformulier verstuurt aanvragen via de eigen Next.js API-route:
 
-De export in `out/` is volledig statisch en kan op elke statische host
-(Vercel, Netlify, eigen server) draaien. Let op dat de host `sitemap.xml`,
-`robots.txt` en de submappen met `index.html` correct serveert.
+`src/app/api/contact/route.ts`
+
+Resend verzorgt de transactionele e-mail:
+
+- Interne aanmelding naar `info@deislamitischekraamzorg.nl`.
+- Automatische ontvangstbevestiging naar de aanvrager.
+
+De Resend API-key wordt server-side opgeslagen in de omgevingsvariabele:
+
+`RESEND_API_KEY`
+
+Plaats deze variabele lokaal in `.env.local` en configureer deze voor de productieomgeving in Vercel.
+
+De API-key mag nooit in de clientcode of Git-repository worden opgenomen.
+
+## Ontwikkeling
+
+Installeer de afhankelijkheden:
+
+```bash
+npm install
+```
+
+Start de ontwikkelserver:
+
+```bash
+npm run dev
+```
+
+Open vervolgens:
+
+`http://localhost:3000`
+
+## Controles en productiebuild
+
+Voer vóór een deployment de volgende controles uit:
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+De productiebuild genereert de statische export in `out/` en werkt vervolgens `dist/` bij via het post-buildscript.
+
+## Deployment
+
+De website wordt via GitHub en Vercel gedeployed.
+
+Controleer na iedere deployment:
+
+- De belangrijkste pagina's.
+- Het contactformulier.
+- De interne en automatische e-mailverzending.
+- De sitemap en robots.txt.
+- De mobiele weergave.
