@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { site } from "@/lib/site";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const EMAIL_FROM = `${site.name} <info@deislamitischekraamzorg.nl>`;
 const EMAIL_TO = site.email;
@@ -12,7 +13,6 @@ const BRAND = {
   primaryDark: "#7a5545",
   secondary: "#f38d92",
   accent: "#febcbf",
-  accentDark: "#f7a3a8",
   white: "#ffffff",
   lightBg: "#fef8f5",
   headerBg: "#fdf0f0",
@@ -92,6 +92,14 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function isObject(value: unknown): value is ContactPayload {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
 function validatePayload(
   payload: ContactPayload
 ): ValidatedContact | null {
@@ -100,7 +108,7 @@ function validatePayload(
   const straat_huisnummer = getString(payload.straat_huisnummer);
   const postcode = getString(payload.postcode);
   const woonplaats = getString(payload.woonplaats);
-  const email = getString(payload.email);
+  const email = getString(payload.email).toLowerCase();
   const mobiel = getString(payload.mobiel);
   const uitgerekende_datum = getString(payload.uitgerekende_datum);
   const hoeveelste_kind = getString(payload.hoeveelste_kind);
@@ -117,9 +125,18 @@ function validatePayload(
       )
     : [];
 
-  const dateIsValid =
-    /^\d{4}-\d{2}-\d{2}$/.test(uitgerekende_datum) &&
-    !Number.isNaN(Date.parse(`${uitgerekende_datum}T00:00:00`));
+  const dateIsValid = (() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(uitgerekende_datum)) {
+      return false;
+    }
+
+    const date = new Date(`${uitgerekende_datum}T00:00:00.000Z`);
+
+    return (
+      !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === uitgerekende_datum
+    );
+  })();
 
   const requiredValues = [
     voornaam_meisjesnaam,
@@ -379,61 +396,85 @@ ${site.email}
 }
 
 export async function POST(request: Request) {
-  const apiKey = process.env.RESEND_API_KEY;
-
-  if (!apiKey) {
-    console.error("RESEND_API_KEY ontbreekt in de serveromgeving.");
-
-    return NextResponse.json(
-      { error: "De e-mailservice is momenteel niet beschikbaar." },
-      { status: 503 }
-    );
-  }
-
-  let payload: ContactPayload;
-
   try {
-    payload = (await request.json()) as ContactPayload;
-  } catch {
-    return NextResponse.json(
-      { error: "Ongeldige aanvraag." },
-      { status: 400 }
-    );
-  }
+    const apiKey = process.env.RESEND_API_KEY;
 
-  // Honeypot: geef bots geen informatie over de spambeveiliging.
-  if (getString(payload.website)) {
-    return NextResponse.json({ success: true });
-  }
+    if (!apiKey) {
+      console.error("CONTACT API: RESEND_API_KEY ontbreekt.");
 
-  const contact = validatePayload(payload);
+      return NextResponse.json(
+        { error: "De e-mailservice is momenteel niet beschikbaar." },
+        { status: 503 }
+      );
+    }
 
-  if (!contact) {
-    return NextResponse.json(
-      { error: "Controleer de ingevulde gegevens en probeer het opnieuw." },
-      { status: 400 }
-    );
-  }
+    let payload: unknown;
 
-  // De Resend-client wordt pas tijdens een aanvraag aangemaakt.
-  // Hierdoor kan Next.js ook zonder lokale API-key succesvol bouwen.
-  const resend = new Resend(apiKey);
+    try {
+      payload = await request.json();
+    } catch {
+      console.error("CONTACT API: Ongeldige JSON ontvangen.");
 
-  const adminEmail = createAdminEmail(contact);
-  const confirmationEmail = createConfirmationEmail(contact);
+      return NextResponse.json(
+        { error: "Ongeldige aanvraag." },
+        { status: 400 }
+      );
+    }
 
-  try {
-    const { error: adminError } = await resend.emails.send({
+    if (!isObject(payload)) {
+      console.error("CONTACT API: De aanvraag bevat geen geldig object.");
+
+      return NextResponse.json(
+        { error: "Ongeldige formuliergegevens." },
+        { status: 400 }
+      );
+    }
+
+    // Honeypot: bots krijgen geen informatie over de spambeveiliging.
+    if (getString(payload.website)) {
+      return NextResponse.json({ success: true });
+    }
+
+    const contact = validatePayload(payload);
+
+    if (!contact) {
+      console.error("CONTACT API: Formuliervalidatie mislukt.");
+
+      return NextResponse.json(
+        { error: "Controleer de ingevulde gegevens en probeer het opnieuw." },
+        { status: 400 }
+      );
+    }
+
+    if (!EMAIL_TO) {
+      console.error("CONTACT API: Ontvanger ontbreekt in site.email.");
+
+      return NextResponse.json(
+        { error: "De e-mailservice is momenteel niet beschikbaar." },
+        { status: 500 }
+      );
+    }
+
+    const resend = new Resend(apiKey);
+
+    const adminEmail = createAdminEmail(contact);
+    const confirmationEmail = createConfirmationEmail(contact);
+
+    // Stap 1: interne aanvraagmail.
+    const adminResult = await resend.emails.send({
       from: EMAIL_FROM,
-      to: EMAIL_TO,
+      to: [EMAIL_TO],
       replyTo: contact.email,
       subject: "Nieuwe kraamzorgaanmelding via de website",
       html: adminEmail.html,
       text: adminEmail.text,
     });
 
-    if (adminError) {
-      console.error("Resend: verzenden van aanmelding mislukt.", adminError);
+    if (adminResult.error) {
+      console.error(
+        "CONTACT API: Interne aanvraagmail mislukt.",
+        JSON.stringify(adminResult.error)
+      );
 
       return NextResponse.json(
         { error: "Uw aanvraag kon momenteel niet worden verzonden." },
@@ -441,26 +482,41 @@ export async function POST(request: Request) {
       );
     }
 
-    // De interne aanmelding is leidend. Een fout bij de ontvangstbevestiging
-    // mag een succesvol ontvangen aanvraag niet ongedaan maken.
-    const { error: confirmationError } = await resend.emails.send({
+    console.info(
+      "CONTACT API: Interne aanvraagmail geaccepteerd door Resend.",
+      { emailId: adminResult.data?.id }
+    );
+
+    // Stap 2: bevestigingsmail aan de aanvrager.
+    const confirmationResult = await resend.emails.send({
       from: EMAIL_FROM,
-      to: contact.email,
+      to: [contact.email],
       subject: confirmationEmail.subject,
       html: confirmationEmail.html,
       text: confirmationEmail.text,
     });
 
-    if (confirmationError) {
+    if (confirmationResult.error) {
       console.error(
-        "Resend: ontvangstbevestiging kon niet worden verzonden.",
-        confirmationError
+        "CONTACT API: Bevestigingsmail mislukt.",
+        JSON.stringify(confirmationResult.error)
+      );
+
+      // De interne aanvraag is al succesvol verzonden.
+      // Een fout met de bevestigingsmail mag dit niet ongedaan maken.
+    } else {
+      console.info(
+        "CONTACT API: Bevestigingsmail geaccepteerd door Resend.",
+        { emailId: confirmationResult.data?.id }
       );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json(
+      { success: true },
+      { status: 200 }
+    );
   } catch (error) {
-    console.error("Resend: onverwachte fout bij verzenden.", error);
+    console.error("CONTACT API: Onverwachte serverfout.", error);
 
     return NextResponse.json(
       { error: "Er is een fout opgetreden bij het verzenden." },
