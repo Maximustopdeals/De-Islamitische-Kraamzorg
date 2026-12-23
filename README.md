@@ -113,3 +113,59 @@ Controleer na iedere deployment:
 - De interne en automatische e-mailverzending.
 - De sitemap en robots.txt.
 - De mobiele weergave.
+
+
+## Environment Variables & API Keys – Mandatory Validation
+
+Bij iedere integratie met externe API's (zoals Resend, Stripe, Supabase of andere diensten) moet de configuratie van omgevingsvariabelen expliciet worden gecontroleerd voordat uitgebreid debuggen begint.
+
+### 1. Naam en waarde strikt gescheiden houden
+
+Controleer altijd dat de variabelenaam en de variabelewaarde niet door elkaar zijn gehaald.
+
+**Correct in Vercel:**
+
+- Name: `RESEND_API_KEY`
+- Value: `re_...` (uitsluitend de volledige API-key)
+
+**Fout:**
+
+- Value: `RESEND_API_KEY: re_...`
+- Value: `RESEND_API_KEY=re_...`
+
+De waarde mag nooit de variabelenaam, een dubbele punt of andere toelichting bevatten.
+
+### 2. Lokale configuratie controleren
+
+In `.env.local` moet de variabele exact deze structuur hebben:
+
+```env
+RESEND_API_KEY=re_uw_volledige_api_key
+```
+
+Geen dubbele punt, geen extra variabelenaam in de waarde en geen onnodige tekens.
+
+### 3. Vercel-configuratie controleren
+
+Controleer bij API-problemen eerst:
+
+- De exacte naam van de omgevingsvariabele.
+- Of de waarde uitsluitend de API-key bevat.
+- Of de volledige sleutel is ingevoerd.
+- Of de variabele voor de juiste omgeving beschikbaar is (Production, Preview of Development).
+- Of na een wijziging een nieuwe deployment is uitgevoerd.
+
+### 4. Veiligheid
+
+- Toon of deel nooit volledige API-keys.
+- Plaats API-keys nooit in client-side code.
+- Log nooit geheime waarden.
+- Controleer sleutels uitsluitend via veilige validatie of een API-test.
+
+### 5. Verplichte eerste diagnose
+
+Wanneer een externe API `401`, `403`, `invalid API key` of een vergelijkbare authenticatiefout retourneert, controleer dan eerst de naam en inhoud van de omgevingsvariabele.
+
+Ga niet direct over tot wijzigingen aan de API-route, e-mailtemplates, DNS-records of frontend wanneer de authenticatieconfiguratie nog niet is uitgesloten.
+
+**Doel:** eerst de eenvoudige configuratiefouten uitsluiten, daarna pas diepgaand technisch debuggen.
