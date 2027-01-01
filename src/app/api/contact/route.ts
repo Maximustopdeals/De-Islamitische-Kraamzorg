@@ -265,9 +265,7 @@ function createAdminEmail(contact: ValidatedContact) {
                 word-wrap:break-word;
                 word-break:break-word;
               "
-            >
-              ${escapeHtml(value)}
-            </p>
+            >${escapeHtml(value)}</p>
           </td>
         </tr>
       `
