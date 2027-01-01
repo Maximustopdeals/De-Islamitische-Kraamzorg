@@ -225,24 +225,59 @@ function createAdminEmail(contact: ValidatedContact) {
     ["Gevonden via", contact.gevonden_via],
   ];
 
+  // Ieder veld krijgt een eigen verticale rij:
+  // label boven de waarde, beide links uitgelijnd.
   const rows = fields
     .map(
       ([label, value]) => `
         <tr>
-          <td style="padding:13px 14px;border-bottom:1px solid ${BRAND.border};color:${BRAND.primaryDark};font-size:13px;width:38%;vertical-align:top;">
-            ${escapeHtml(label)}
-          </td>
-          <td style="padding:13px 14px;border-bottom:1px solid ${BRAND.border};color:${BRAND.text};font-size:14px;vertical-align:top;white-space:pre-wrap;">
-            ${escapeHtml(value)}
+          <td
+            align="left"
+            style="
+              padding:17px 18px 16px;
+              border-bottom:1px solid ${BRAND.border};
+              text-align:left;
+              vertical-align:top;
+            "
+          >
+            <p
+              style="
+                margin:0 0 7px;
+                color:${BRAND.primaryDark};
+                font-size:12px;
+                line-height:1.5;
+                font-weight:bold;
+                letter-spacing:0.3px;
+                text-align:left;
+              "
+            >
+              ${escapeHtml(label)}
+            </p>
+            <p
+              style="
+                margin:0;
+                color:${BRAND.text};
+                font-size:14px;
+                line-height:1.7;
+                text-align:left;
+                white-space:pre-wrap;
+                overflow-wrap:anywhere;
+                word-wrap:break-word;
+                word-break:break-word;
+              "
+            >
+              ${escapeHtml(value)}
+            </p>
           </td>
         </tr>
       `
     )
     .join("");
 
+  // De tekstversie volgt dezelfde verticale structuur.
   const text = fields
-    .map(([label, value]) => `${label}: ${value}`)
-    .join("\n");
+    .map(([label, value]) => `${label}\n${value}`)
+    .join("\n\n");
 
   const html = `
     <!doctype html>
@@ -253,7 +288,20 @@ function createAdminEmail(contact: ValidatedContact) {
         <title>Nieuwe kraamzorgaanmelding</title>
       </head>
       <body style="margin:0;padding:32px 16px;background-color:${BRAND.lightBg};font-family:Arial,Helvetica,sans-serif;color:${BRAND.text};">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:680px;margin:0 auto;background:${BRAND.white};border:1px solid ${BRAND.border};border-radius:16px;overflow:hidden;">
+        <table
+          role="presentation"
+          width="100%"
+          cellspacing="0"
+          cellpadding="0"
+          style="
+            max-width:680px;
+            margin:0 auto;
+            background:${BRAND.white};
+            border:1px solid ${BRAND.border};
+            border-radius:16px;
+            overflow:hidden;
+          "
+        >
           <tr>
             <td style="padding:34px 36px;background-color:${BRAND.primary};color:${BRAND.white};">
               <p style="margin:0 0 12px;color:${BRAND.accent};font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;">
@@ -268,6 +316,7 @@ function createAdminEmail(contact: ValidatedContact) {
               <div style="width:52px;height:3px;margin-top:22px;background-color:${BRAND.secondary};"></div>
             </td>
           </tr>
+
           <tr>
             <td style="padding:28px 36px 12px;">
               <p style="margin:0;color:${BRAND.text};font-size:14px;line-height:1.7;">
@@ -275,13 +324,22 @@ function createAdminEmail(contact: ValidatedContact) {
               </p>
             </td>
           </tr>
+
           <tr>
             <td style="padding:12px 24px 28px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+              <table
+                role="presentation"
+                width="100%"
+                cellspacing="0"
+                cellpadding="0"
+                border="0"
+                style="width:100%;border-collapse:collapse;table-layout:fixed;"
+              >
                 ${rows}
               </table>
             </td>
           </tr>
+
           <tr>
             <td style="padding:20px 36px;background-color:${BRAND.headerBg};border-top:1px solid ${BRAND.border};">
               <p style="margin:0;color:${BRAND.primaryDark};font-size:12px;line-height:1.7;">
